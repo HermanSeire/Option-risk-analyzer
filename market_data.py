@@ -58,3 +58,13 @@ def download_prices(symbol, period):
     dates = closes.index.strftime("%Y-%m-%d").tolist()
     options = list(ticker.options)
     return prices, dates, options
+
+if __name__ == "__main__":
+    symbol, period, money = ask_user()
+    prices, dates, options = download_prices(symbol, period)
+    if prices is None:
+        print("No data found for", symbol)
+    else:
+        print(len(prices), "prices from", dates[0], "to", dates[-1])
+        print("Latest price:", prices[-1])
+        print("End dates:", options[:5])
