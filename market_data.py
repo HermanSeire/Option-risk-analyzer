@@ -1,4 +1,5 @@
 import yfinance as yf
+from datetime import datetime as dt
 
 
 
@@ -59,6 +60,42 @@ def download_prices(symbol, period):
     options = list(ticker.options)
     return prices, dates, options
 
+def choose_end_date(options):
+    today = dt.now().strftime("%Y-%m-%d")
+    available = []
+    print('Available end dates:')
+    for i in range(len(options)):
+        if today < options[i]:
+            available.append(options[i])
+            print(options[i])
+    while True:
+        end_date = input('Preferred end date: ').strip()
+        try:
+            dt.strptime(end_date, "%Y-%m-%d")
+        except ValueError:
+            print('Incorrect date format, please use YYYY-MM-DD format')
+            continue
+        if end_date not in available:
+            print('Please choose an available end date')
+            continue
+        else:
+            return end_date
+
+def get_option(symbol, end_date, price):
+    chain = yf.Ticker(symbol).option_chain(end_date)
+    table = chain.calls
+    distance = (table["strike"] - price).abs()
+    row = table.loc[distance.idxmin()]
+    strike = row['strike']
+    if row['ask'] > 0:
+        cost = row['lastPrice']
+    else:
+        cost = row['ask']
+    return strike, cost
+    
+
+
+
 if __name__ == "__main__":
     symbol, period, money = ask_user()
     prices, dates, options = download_prices(symbol, period)
@@ -68,3 +105,6 @@ if __name__ == "__main__":
         print(len(prices), "prices from", dates[0], "to", dates[-1])
         print("Latest price:", prices[-1])
         print("End dates:", options[:5])
+    end_date = choose_end_date(options)
+    strike, cost = get_option(symbol, end_date, prices[-1])
+    print("Strike:", strike, "Cost:", cost)
